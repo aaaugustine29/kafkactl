@@ -1876,10 +1876,10 @@ class ResourceServiceTest {
         CommandLine cmd = new CommandLine(new Kafkactl());
 
         doCallRealMethod().when(fileService).computeYamlFileList(any(), anyBoolean());
-        doCallRealMethod().when(fileService).parseResourceListFromFiles(any());
+        doCallRealMethod().when(fileService).parseResourceListFromFiles(any(), anyBoolean());
 
         List<Resource> actual = resourceService.parseResources(
-                Optional.of(new File("src/test/resources/topics/topic.yml")), false, cmd.getCommandSpec());
+                Optional.of(new File("src/test/resources/topics/topic.yml")), false, false, cmd.getCommandSpec());
 
         assertEquals(1, actual.size());
         assertEquals("Topic", actual.getFirst().getKind());
@@ -1895,7 +1895,7 @@ class ResourceServiceTest {
         Optional<File> file = Optional.of(new File("src/test/resources/topics/unknown.yml"));
         CommandLine.Model.CommandSpec spec = cmd.getCommandSpec();
 
-        assertThrows(ParameterException.class, () -> resourceService.parseResources(file, false, spec));
+        assertThrows(ParameterException.class, () -> resourceService.parseResources(file, false, false, spec));
     }
 
     @Test
@@ -1907,7 +1907,7 @@ class ResourceServiceTest {
         Optional<File> file = Optional.of(new File("src/test/resources/topics/topic.yml"));
         CommandLine.Model.CommandSpec spec = cmd.getCommandSpec();
         ParameterException actual =
-                assertThrows(ParameterException.class, () -> resourceService.parseResources(file, false, spec));
+                assertThrows(ParameterException.class, () -> resourceService.parseResources(file, false, false, spec));
 
         assertEquals("Could not find YAML or YML files in topic.yml directory.", actual.getMessage());
     }

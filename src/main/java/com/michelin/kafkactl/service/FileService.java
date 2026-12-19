@@ -53,6 +53,17 @@ public class FileService {
      * @return A list of resources
      */
     public List<Resource> parseResourceListFromFiles(List<File> files) {
+        return parseResourceListFromFiles(files, false);
+    }
+
+    /**
+     * Parse resource files without silently overwriting keys when pruning.
+     *
+     * @param files The input files
+     * @param rejectDuplicates Whether to reject duplicate YAML keys
+     * @return The parsed resources
+     */
+    List<Resource> parseResourceListFromFiles(List<File> files, boolean rejectDuplicates) {
         return files.stream()
                 .map(File::toPath)
                 .map(path -> {
@@ -62,7 +73,7 @@ public class FileService {
                         throw new UncheckedIOException(e);
                     }
                 })
-                .flatMap(this::parseResourceStreamFromString)
+                .flatMap(content -> parseResourceStreamFromString(content, rejectDuplicates))
                 .toList();
     }
 
@@ -73,17 +84,31 @@ public class FileService {
      * @return A list of resources
      */
     public List<Resource> parseResourceListFromString(String content) {
-        return parseResourceStreamFromString(content).toList();
+        return parseResourceListFromString(content, false);
+    }
+
+    /**
+     * Parse input with the selected YAML validation.
+     *
+     * @param content The input YAML
+     * @param rejectDuplicates Whether to reject duplicate YAML keys
+     * @return The parsed resources
+     */
+    List<Resource> parseResourceListFromString(String content, boolean rejectDuplicates) {
+        return parseResourceStreamFromString(content, rejectDuplicates).toList();
     }
 
     /**
      * Parse resources from strings to stream.
      *
      * @param content The string to parse
+     * @param rejectDuplicates Whether to reject duplicate YAML keys
      * @return A stream of resources
      */
-    private Stream<Resource> parseResourceStreamFromString(String content) {
-        Yaml yaml = new Yaml(new Constructor(Resource.class, new LoaderOptions()));
+    private Stream<Resource> parseResourceStreamFromString(String content, boolean rejectDuplicates) {
+        LoaderOptions options = new LoaderOptions();
+        options.setAllowDuplicateKeys(!rejectDuplicates);
+        Yaml yaml = new Yaml(new Constructor(Resource.class, options));
         return StreamSupport.stream(yaml.loadAll(content).spliterator(), false).map(Resource.class::cast);
     }
 

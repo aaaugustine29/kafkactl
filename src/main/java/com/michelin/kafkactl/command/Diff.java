@@ -22,10 +22,13 @@ import com.github.difflib.DiffUtils;
 import com.github.difflib.UnifiedDiffUtils;
 import com.github.difflib.patch.Patch;
 import com.michelin.kafkactl.hook.AuthenticatedHook;
+import com.michelin.kafkactl.mixin.PruneMixin;
 import com.michelin.kafkactl.model.ApiResource;
 import com.michelin.kafkactl.model.Resource;
 import com.michelin.kafkactl.model.format.NullSkippingRepresenter;
 import com.michelin.kafkactl.service.FormatService;
+import com.michelin.kafkactl.service.PruneService;
+import com.michelin.kafkactl.service.PruneService.Candidate;
 import com.michelin.kafkactl.service.ResourceService;
 import io.micronaut.core.annotation.ReflectiveAccess;
 import io.micronaut.http.HttpResponse;
@@ -41,6 +44,7 @@ import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.nodes.Tag;
 import org.yaml.snakeyaml.representer.Representer;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.ParameterException;
 
@@ -63,6 +67,12 @@ public class Diff extends AuthenticatedHook {
     @Inject
     @ReflectiveAccess
     private FormatService formatService;
+
+    @Inject
+    PruneService pruneService;
+
+    @Mixin
+    public PruneMixin prune;
 
     @Option(
             names = {"-f", "--file"},
@@ -87,18 +97,34 @@ public class Diff extends AuthenticatedHook {
      */
     @Override
     public Integer onAuthSuccess() throws IOException {
+        prune.validate(commandSpec);
         // If we have none or both stdin and File set, we stop
         boolean hasStdin = System.in.available() > 0;
         if (hasStdin == file.isPresent()) {
             throw new ParameterException(commandSpec.commandLine(), "Required one of -f or stdin.");
         }
 
-        List<Resource> resources = resourceService.parseResources(file, recursive, commandSpec);
+        List<Resource> resources = resourceService.parseResources(file, recursive, prune.enabled, commandSpec);
         try {
             resourceService.validateAllowedResources(resources, commandSpec);
             validateNamespace(resources);
             List<Resource> preparedResources = resourceService.prepareResources(resources, commandSpec);
-            return diffResources(preparedResources, getNamespace());
+            String namespace = getNamespace();
+            if (!prune.enabled) {
+                return diffResources(preparedResources, namespace);
+            }
+            List<Candidate> candidates =
+                    pruneService.findCandidates(preparedResources, namespace, prune.kinds, prune.prefix, commandSpec);
+            if (diffResources(preparedResources, namespace) != 0) {
+                return 1;
+            }
+            for (Candidate candidate : candidates) {
+                commandSpec
+                        .commandLine()
+                        .getOut()
+                        .printf("Would delete %s/%s%n", candidate.definition().getKind(), candidate.name());
+            }
+            return 0;
         } catch (HttpClientResponseException e) {
             formatService.displayError(e, commandSpec);
             return 1;

@@ -19,15 +19,21 @@
 package com.michelin.kafkactl.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.michelin.kafkactl.model.Resource;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.yaml.snakeyaml.error.YAMLException;
 
 @ExtendWith(MockitoExtension.class)
 class FileServiceTest {
@@ -81,5 +87,18 @@ class FileServiceTest {
         assertEquals("v1", actual.getFirst().getApiVersion());
         assertEquals("Topic", actual.getFirst().getKind());
         assertEquals("myTopic", actual.getFirst().getMetadata().getName());
+    }
+
+    @Test
+    void shouldRejectDuplicateKeysInPruneFilesAndStdin(@TempDir Path directory) throws IOException {
+        String yaml = """
+                kind: Topic
+                metadata:
+                  name: first
+                  name: second
+                """;
+        Path file = Files.writeString(directory.resolve("topic.yaml"), yaml);
+        assertThrows(YAMLException.class, () -> fileService.parseResourceListFromFiles(List.of(file.toFile()), true));
+        assertThrows(YAMLException.class, () -> fileService.parseResourceListFromString(yaml, true));
     }
 }

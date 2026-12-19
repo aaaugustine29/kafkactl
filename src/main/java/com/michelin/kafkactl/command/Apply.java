@@ -19,9 +19,12 @@
 package com.michelin.kafkactl.command;
 
 import com.michelin.kafkactl.hook.DryRunHook;
+import com.michelin.kafkactl.mixin.PruneMixin;
 import com.michelin.kafkactl.model.ApiResource;
 import com.michelin.kafkactl.model.Resource;
 import com.michelin.kafkactl.service.FormatService;
+import com.michelin.kafkactl.service.PruneService;
+import com.michelin.kafkactl.service.PruneService.Candidate;
 import com.michelin.kafkactl.service.ResourceService;
 import io.micronaut.core.annotation.ReflectiveAccess;
 import io.micronaut.http.HttpResponse;
@@ -32,6 +35,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.ParameterException;
 
@@ -55,6 +59,12 @@ public class Apply extends DryRunHook {
     @ReflectiveAccess
     private ResourceService resourceService;
 
+    @Inject
+    PruneService pruneService;
+
+    @Mixin
+    public PruneMixin prune;
+
     @Option(
             names = {"-f", "--file"},
             description = "YAML file or directory containing resources to apply.")
@@ -73,18 +83,28 @@ public class Apply extends DryRunHook {
      */
     @Override
     public Integer onAuthSuccess() throws IOException {
+        prune.validate(commandSpec);
         // If we have none or both stdin and File set, we stop
         boolean hasStdin = System.in.available() > 0;
         if (hasStdin == file.isPresent()) {
             throw new ParameterException(commandSpec.commandLine(), "Required one of -f or stdin.");
         }
 
-        List<Resource> resources = resourceService.parseResources(file, recursive, commandSpec);
+        List<Resource> resources = resourceService.parseResources(file, recursive, prune.enabled, commandSpec);
         try {
             resourceService.validateAllowedResources(resources, commandSpec);
             validateNamespace(resources);
             List<Resource> preparedResources = resourceService.prepareResources(resources, commandSpec);
-            return applyResources(preparedResources, getNamespace());
+            String namespace = getNamespace();
+            if (!prune.enabled) {
+                return applyResources(preparedResources, namespace);
+            }
+            List<Candidate> candidates =
+                    pruneService.findCandidates(preparedResources, namespace, prune.kinds, prune.prefix, commandSpec);
+            if (applyResources(preparedResources, namespace) != 0) {
+                return 1;
+            }
+            return pruneService.delete(candidates, namespace, dryRun, commandSpec);
         } catch (HttpClientResponseException e) {
             formatService.displayError(e, commandSpec);
             return 1;

@@ -638,14 +638,16 @@ public class ResourceService {
     }
 
     /**
-     * Parse resources in given directory/file.
+     * Parse input with duplicate key checks when pruning.
      *
-     * @param file The directory/file to parse
-     * @param recursive Explore given directory recursively or not ?
-     * @param commandSpec The command that triggered the action
-     * @return The list of resources
+     * @param file The optional input path
+     * @param recursive Whether to include subdirectories
+     * @param prune Whether missing resources may be deleted
+     * @param commandSpec The invoking command
+     * @return The parsed resources
      */
-    public List<Resource> parseResources(Optional<File> file, boolean recursive, CommandSpec commandSpec) {
+    public List<Resource> parseResources(
+            Optional<File> file, boolean recursive, boolean prune, CommandSpec commandSpec) {
         if (file.isPresent()) {
             if (!file.get().exists()) {
                 throw new ParameterException(
@@ -662,12 +664,12 @@ public class ResourceService {
             }
 
             // Load each files
-            return fileService.parseResourceListFromFiles(yamlFiles);
+            return fileService.parseResourceListFromFiles(yamlFiles, prune);
         }
 
         Scanner scanner = new Scanner(System.in);
         scanner.useDelimiter("\\Z");
-        return fileService.parseResourceListFromString(scanner.next());
+        return fileService.parseResourceListFromString(scanner.next(), prune);
     }
 
     /**
