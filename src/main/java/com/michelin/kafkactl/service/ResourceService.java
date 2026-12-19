@@ -266,7 +266,8 @@ public class ResourceService {
                     .commandLine()
                     .getOut()
                     .println(formatService.prettifyKind(apiResource.getKind()) + " \"" + resourceName + "\""
-                            + (request.version() != null ? " version " + request.version() : "") + " deleted."));
+                            + (request.version() != null ? " version " + request.version() : "")
+                            + (request.dryrun() ? " would be deleted." : " deleted.")));
 
             return true;
         } catch (HttpClientResponseException exception) {
@@ -800,6 +801,19 @@ public class ResourceService {
      * @return A sorted list of schema names
      */
     public List<String> sortSchemaReferences(Map<String, List<SchemaReference>> references) {
+        Map<String, List<String>> names = new LinkedHashMap<>();
+        references.forEach((name, refs) ->
+                names.put(name, refs.stream().map(SchemaReference::getName).toList()));
+        return sortDependencies(names);
+    }
+
+    /**
+     * Sort dependencies by record name for apply or subject for pruning.
+     *
+     * @param references The dependencies of each identifier
+     * @return The identifiers in dependency order
+     */
+    static List<String> sortDependencies(Map<String, List<String>> references) {
         LinkedHashSet<String> sorted = new LinkedHashSet<>();
         Set<String> visiting = new HashSet<>();
 
@@ -816,11 +830,8 @@ public class ResourceService {
      * @param sorted The sorted schema names
      * @param visiting The currently visiting schema names
      */
-    private void visit(
-            String name,
-            Map<String, List<SchemaReference>> dependencies,
-            LinkedHashSet<String> sorted,
-            Set<String> visiting) {
+    private static void visit(
+            String name, Map<String, List<String>> dependencies, LinkedHashSet<String> sorted, Set<String> visiting) {
         if (sorted.contains(name) || !dependencies.containsKey(name)) {
             return;
         }
@@ -829,7 +840,7 @@ public class ResourceService {
             throw new IllegalStateException("Cyclic dependency detected");
         }
 
-        dependencies.getOrDefault(name, List.of()).forEach(ref -> visit(ref.getName(), dependencies, sorted, visiting));
+        dependencies.getOrDefault(name, List.of()).forEach(ref -> visit(ref, dependencies, sorted, visiting));
 
         visiting.remove(name);
         sorted.add(name);
