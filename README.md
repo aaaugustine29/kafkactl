@@ -330,6 +330,7 @@ The `apply` command allows you to deploy a resource.
 
 ```console
 Usage: kafkactl apply [-hRv] [--dry-run] [-c=<optionalContext>] [-f=<file>] [-n=<optionalNamespace>]
+                      [--prune --prune-kinds=KIND[,KIND...] [--prefix=<prefix>]]
 
 Description: Create or update a resource.
 
@@ -341,6 +342,11 @@ Options:
   -h, --help          Show this help message and exit.
   -n, --namespace=<optionalNamespace>
                       Override namespace defined in config or YAML resources.
+      --prefix=<prefix>
+                      Limit pruning to names starting with this literal prefix.
+      --prune         Delete live resources missing from the input after a successful apply.
+      --prune-kinds=KIND[,KIND...]
+                      Comma-separated namespaced kinds eligible for deletion.
   -R, --recursive     Search file recursively.
   -v, --verbose       Enable the verbose mode.
 ```
@@ -353,6 +359,33 @@ kafkactl apply -f resource.yml
 ```
 
 The resources have to be described in YAML manifests.
+
+#### Pruning
+
+Use `diff --prune` to preview deletions. Review each `Would delete` line before using
+`apply --prune` with the same input, namespace and options. Add `--dry-run` to validate
+both apply and delete requests on the server without persisting changes.
+
+```console
+kafkactl diff -f resources -R -n dev --prune --prune-kinds topics,schemas,connectors --prefix orders.
+kafkactl apply -f resources -R -n dev --prune --prune-kinds topics,schemas,connectors --prefix orders. --dry-run
+kafkactl apply -f resources -R -n dev --prune --prune-kinds topics,schemas,connectors --prefix orders.
+```
+
+**Use the complete input for the scope you manage.** Without `--prefix`, every live resource
+of a selected kind in the target namespace that is absent from the input is eligible for
+deletion, even if another tool or team created it. Use `-R` to include nested directories.
+If you omit `-n`, the current context supplies the namespace.
+
+- `--prune-kinds` is required with `--prune`. Use namespaced kinds or their server aliases.
+  Each selected kind must have at least one matching local resource.
+- The kind list and literal, case-sensitive prefix restrict deletions only. All input resources
+  still participate in the normal diff or apply.
+- Resources are matched by kind and name within the namespace. Pruning a schema deletes the
+  subject, including its versions. Pruning never requests force or cascade.
+- Each invocation checks live state independently. Changes between preview and apply can affect
+  the deletion list. An apply failure skips pruning. A deletion failure stops further deletions.
+  Earlier successful changes remain in place.
 
 ### Completion
 
@@ -699,6 +732,7 @@ to easily identify any differences.
 
 ```console
 Usage: kafkactl diff [-hRv] [-c=<optionalContext>] [-f=<file>] [-n=<optionalNamespace>] [--ignore-fields=<ignoreFields>[,<ignoreFields>...]]...
+                     [--prune --prune-kinds=KIND[,KIND...] [--prefix=<prefix>]]
 
 Description: Get differences between a new resource and a old resource.
 
@@ -711,6 +745,11 @@ Options:
                       Comma-separated list of YAML paths to ignore (e.g., metadata.labels.creationDateTime)
   -n, --namespace=<optionalNamespace>
                       Override namespace defined in config or YAML resources.
+      --prefix=<prefix>
+                      Limit pruning to names starting with this literal prefix.
+      --prune         Show live resources that would be deleted.
+      --prune-kinds=KIND[,KIND...]
+                      Comma-separated namespaced kinds eligible for deletion.
   -R, --recursive     Search file recursively.
   -v, --verbose       Enable the verbose mode.
 ```
@@ -721,7 +760,11 @@ Example(s):
 kafkactl diff -f resource.yml
 kafkactl diff -f resource.yml --ignore-fields metadata.labels
 kafkactl diff -f resource.yml --ignore-fields spec.replicationFactor,spec.partitions
+kafkactl diff -f resources -R --prune --prune-kinds topics,schemas --prefix orders.
 ```
+
+See [Pruning](#pruning) for the deletion scope and safeguards. A successful diff exits with
+code 0 even when differences or pending deletions are shown.
 
 ### Get
 
