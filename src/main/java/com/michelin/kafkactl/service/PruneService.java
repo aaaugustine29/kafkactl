@@ -62,6 +62,7 @@ public class PruneService {
      * @param namespace The target namespace
      * @param kinds The requested kinds or aliases
      * @param prefix The optional literal name prefix
+     * @param allowEmpty Whether a selected kind may have no matching local resources
      * @param command The invoking command
      * @return The exact deletion targets in execution order
      */
@@ -70,6 +71,7 @@ public class PruneService {
             String namespace,
             List<String> kinds,
             @Nullable String prefix,
+            boolean allowEmpty,
             CommandSpec command) {
         if (prefix != null && !isLiteral(prefix)) {
             throw new ParameterException(
@@ -89,7 +91,7 @@ public class PruneService {
                     }
                 }
             }
-            if (local.isEmpty()) {
+            if (local.isEmpty() && !allowEmpty) {
                 throw new ParameterException(
                         command.commandLine(), "Refusing to prune " + kind + " without matching local resources.");
             }

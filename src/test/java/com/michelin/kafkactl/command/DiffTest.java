@@ -139,7 +139,7 @@ class DiffTest {
         cmd.setErr(new PrintWriter(sw));
 
         when(loginService.doAuthenticate(any(), anyBoolean())).thenReturn(true);
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenThrow(new ParameterException(
                         cmd.getCommandSpec().commandLine(), "Could not find YAML or YML files in topic directory."));
 
@@ -164,7 +164,7 @@ class DiffTest {
                 .spec(Collections.emptyMap())
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         doThrow(new ParameterException(
                         cmd.getCommandSpec().commandLine(), "The server does not have resource type(s) Topic."))
@@ -190,7 +190,7 @@ class DiffTest {
                 .spec(Collections.emptyMap())
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
 
         CommandLine cmd = new CommandLine(diff);
@@ -218,7 +218,7 @@ class DiffTest {
                 .spec(Collections.emptyMap())
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -248,7 +248,7 @@ class DiffTest {
                 .spec(Collections.emptyMap())
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -298,7 +298,7 @@ class DiffTest {
                 .spec(Collections.emptyMap())
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -351,7 +351,7 @@ class DiffTest {
                         "cleanup.policy", "delete"))
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -417,7 +417,7 @@ class DiffTest {
                         "cleanup.policy", "delete"))
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -487,7 +487,7 @@ class DiffTest {
                         "cleanup.policy", "delete"))
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -557,7 +557,7 @@ class DiffTest {
                         "cleanup.policy", "delete"))
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -626,7 +626,7 @@ class DiffTest {
                         "cleanup.policy", "delete"))
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -681,7 +681,7 @@ class DiffTest {
                 .spec(specs)
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -736,7 +736,7 @@ class DiffTest {
                                 "{\"type\":\"record\",\"name\":\"Customer\",\"namespace\":\"com.michelin.kafka.avro\", \"fields\": [{ \"name\": \"ref\", \"type\": \"string\" }]}"))
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -792,7 +792,7 @@ class DiffTest {
                 .spec(specs)
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -826,7 +826,7 @@ class DiffTest {
                         "cleanup.policy", "delete"))
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -897,7 +897,7 @@ class DiffTest {
                         "partitions", 1))
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -964,11 +964,37 @@ class DiffTest {
         when(apiResourcesService.getResourceDefinitionByKind("Topic")).thenReturn(Optional.of(topic));
         when(resourceService.apply(topic, "dev", desired, true, cmd.getCommandSpec()))
                 .thenReturn(HttpResponse.ok(desired));
-        when(pruneService.findCandidates(List.of(desired), "dev", List.of("topics"), null, cmd.getCommandSpec()))
+        when(pruneService.findCandidates(List.of(desired), "dev", List.of("topics"), null, false, cmd.getCommandSpec()))
                 .thenReturn(List.of(new Candidate(topic, "old")));
         assertEquals(0, cmd.execute("-f", "input.yaml", "--prune", "--prune-kinds", "topics"));
         assertTrue(output.toString().contains("Would delete Topic/old"));
         verify(pruneService, never()).delete(any(), any(), anyBoolean(), any());
         verify(resourceService, never()).delete(any(), any(), any());
+    }
+
+    @Test
+    void shouldPreviewEmptyPruningWithoutSendingDeletes() {
+        StringWriter output = new StringWriter();
+        CommandLine cmd = new CommandLine(diff).setOut(new PrintWriter(output));
+        when(loginService.doAuthenticate(any(), anyBoolean())).thenReturn(true);
+        ApiResource topic = ApiResource.builder().kind("Topic").build();
+        when(pruneService.findCandidates(List.of(), "dev", List.of("topics"), "a.", true, cmd.getCommandSpec()))
+                .thenReturn(List.of(new Candidate(topic, "a.old")));
+        assertEquals(
+                0,
+                cmd.execute(
+                        "-f",
+                        "dir",
+                        "-n",
+                        "dev",
+                        "--prune",
+                        "--prune-kinds",
+                        "topics",
+                        "--prefix",
+                        "a.",
+                        "--prune-allow-empty"));
+        assertTrue(output.toString().contains("Would delete Topic/a.old"));
+        verify(resourceService).parseResources(any(), eq(false), eq(true), eq(true), any());
+        verify(pruneService, never()).delete(any(), any(), anyBoolean(), any());
     }
 }

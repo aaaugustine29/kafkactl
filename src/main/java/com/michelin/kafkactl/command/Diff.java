@@ -104,7 +104,8 @@ public class Diff extends AuthenticatedHook {
             throw new ParameterException(commandSpec.commandLine(), "Required one of -f or stdin.");
         }
 
-        List<Resource> resources = resourceService.parseResources(file, recursive, prune.enabled, commandSpec);
+        List<Resource> resources =
+                resourceService.parseResources(file, recursive, prune.enabled, prune.allowEmpty, commandSpec);
         try {
             resourceService.validateAllowedResources(resources, commandSpec);
             validateNamespace(resources);
@@ -113,8 +114,8 @@ public class Diff extends AuthenticatedHook {
             if (!prune.enabled) {
                 return diffResources(preparedResources, namespace);
             }
-            List<Candidate> candidates =
-                    pruneService.findCandidates(preparedResources, namespace, prune.kinds, prune.prefix, commandSpec);
+            List<Candidate> candidates = pruneService.findCandidates(
+                    preparedResources, namespace, prune.kinds, prune.prefix, prune.allowEmpty, commandSpec);
             if (diffResources(preparedResources, namespace) != 0) {
                 return 1;
             }

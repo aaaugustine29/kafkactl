@@ -35,6 +35,11 @@ public class PruneMixin {
             description = "Comma-separated namespaced kinds eligible for deletion (e.g. topics,schemas).")
     public List<String> kinds;
 
+    @Option(
+            names = "--prune-allow-empty",
+            description = "Allow pruning all matching resources of a selected kind when none are present in the input.")
+    public boolean allowEmpty;
+
     @Option(names = "--prefix", description = "Limit pruning to names starting with this literal prefix.")
     public String prefix;
 
@@ -44,6 +49,9 @@ public class PruneMixin {
      * @param command The invoking command
      */
     public void validate(CommandSpec command) {
+        if (allowEmpty && !enabled) {
+            throw new ParameterException(command.commandLine(), "--prune-allow-empty requires --prune.");
+        }
         if (enabled && (kinds == null || kinds.isEmpty())) {
             throw new ParameterException(command.commandLine(), "--prune requires --prune-kinds.");
         }

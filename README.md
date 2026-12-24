@@ -330,7 +330,7 @@ The `apply` command allows you to deploy a resource.
 
 ```console
 Usage: kafkactl apply [-hRv] [--dry-run] [-c=<optionalContext>] [-f=<file>] [-n=<optionalNamespace>]
-                      [--prune --prune-kinds=KIND[,KIND...] [--prefix=<prefix>]]
+                      [--prune --prune-kinds=KIND[,KIND...] [--prefix=<prefix>] [--prune-allow-empty]]
 
 Description: Create or update a resource.
 
@@ -345,6 +345,8 @@ Options:
       --prefix=<prefix>
                       Limit pruning to names starting with this literal prefix.
       --prune         Delete live resources missing from the input after a successful apply.
+      --prune-allow-empty
+                      Allow pruning all matching resources of a kind absent from the input.
       --prune-kinds=KIND[,KIND...]
                       Comma-separated namespaced kinds eligible for deletion.
   -R, --recursive     Search file recursively.
@@ -378,7 +380,7 @@ deletion, even if another tool or team created it. Use `-R` to include nested di
 If you omit `-n`, the current context supplies the namespace.
 
 - `--prune-kinds` is required with `--prune`. Use namespaced kinds or their server aliases.
-  Each selected kind must have at least one matching local resource.
+  By default, each selected kind must have at least one matching local resource.
 - The kind list and literal, case-sensitive prefix restrict deletions only. All input resources
   still participate in the normal diff or apply.
 - Resources are matched by kind and name within the namespace. Pruning a schema deletes the
@@ -386,6 +388,25 @@ If you omit `-n`, the current context supplies the namespace.
 - Each invocation checks live state independently. Changes between preview and apply can affect
   the deletion list. An apply failure skips pruning. A deletion failure stops further deletions.
   Earlier successful changes remain in place.
+
+#### Pruning the last resource of a kind
+
+Use `--prune-allow-empty` with `--prune` and `--prune-kinds` to remove the last matching
+resource of a kind. The flag applies independently to each selected kind, whether the
+input is a file, a directory or stdin.
+
+For example, if the input contains `orders.` topics but no `orders.` schemas, these commands
+keep the listed topics and prune **all** `orders.` schemas in `dev`, along with any missing
+`orders.` topics.
+
+```console
+kafkactl diff -f resources -R -n dev --prune --prune-kinds topics,schemas --prefix orders. --prune-allow-empty
+kafkactl apply -f resources -R -n dev --prune --prune-kinds topics,schemas --prefix orders. --prune-allow-empty
+```
+
+**An empty directory without a prefix makes every resource of the selected kinds in the
+namespace eligible for deletion.** A missing path still fails. When using `--prune-allow-empty`,
+both commands require `-R` if the input directory contains nested YAML files.
 
 ### Completion
 
@@ -732,7 +753,7 @@ to easily identify any differences.
 
 ```console
 Usage: kafkactl diff [-hRv] [-c=<optionalContext>] [-f=<file>] [-n=<optionalNamespace>] [--ignore-fields=<ignoreFields>[,<ignoreFields>...]]...
-                     [--prune --prune-kinds=KIND[,KIND...] [--prefix=<prefix>]]
+                     [--prune --prune-kinds=KIND[,KIND...] [--prefix=<prefix>] [--prune-allow-empty]]
 
 Description: Get differences between a new resource and a old resource.
 
@@ -748,6 +769,8 @@ Options:
       --prefix=<prefix>
                       Limit pruning to names starting with this literal prefix.
       --prune         Show live resources that would be deleted.
+      --prune-allow-empty
+                      Allow pruning all matching resources of a kind absent from the input.
       --prune-kinds=KIND[,KIND...]
                       Comma-separated namespaced kinds eligible for deletion.
   -R, --recursive     Search file recursively.

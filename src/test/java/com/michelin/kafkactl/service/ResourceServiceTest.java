@@ -53,8 +53,11 @@ import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.client.exceptions.HttpClientResponseException;
 import java.io.File;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.Date;
@@ -63,6 +66,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -1879,7 +1883,11 @@ class ResourceServiceTest {
         doCallRealMethod().when(fileService).parseResourceListFromFiles(any(), anyBoolean());
 
         List<Resource> actual = resourceService.parseResources(
-                Optional.of(new File("src/test/resources/topics/topic.yml")), false, false, cmd.getCommandSpec());
+                Optional.of(new File("src/test/resources/topics/topic.yml")),
+                false,
+                false,
+                false,
+                cmd.getCommandSpec());
 
         assertEquals(1, actual.size());
         assertEquals("Topic", actual.getFirst().getKind());
@@ -1895,7 +1903,7 @@ class ResourceServiceTest {
         Optional<File> file = Optional.of(new File("src/test/resources/topics/unknown.yml"));
         CommandLine.Model.CommandSpec spec = cmd.getCommandSpec();
 
-        assertThrows(ParameterException.class, () -> resourceService.parseResources(file, false, false, spec));
+        assertThrows(ParameterException.class, () -> resourceService.parseResources(file, false, false, false, spec));
     }
 
     @Test
@@ -1906,9 +1914,40 @@ class ResourceServiceTest {
 
         Optional<File> file = Optional.of(new File("src/test/resources/topics/topic.yml"));
         CommandLine.Model.CommandSpec spec = cmd.getCommandSpec();
-        ParameterException actual =
-                assertThrows(ParameterException.class, () -> resourceService.parseResources(file, false, false, spec));
+        ParameterException actual = assertThrows(
+                ParameterException.class, () -> resourceService.parseResources(file, false, false, false, spec));
 
         assertEquals("Could not find YAML or YML files in topic.yml directory.", actual.getMessage());
+    }
+
+    @Test
+    void shouldRequireExplicitOptInAndAnExistingPathForEmptyPruning(@TempDir Path dir) {
+        CommandLine.Model.CommandSpec spec = new CommandLine(new Kafkactl()).getCommandSpec();
+        Optional<File> input = Optional.of(dir.toFile());
+        doCallRealMethod().when(fileService).computeYamlFileList(any(), anyBoolean());
+        doCallRealMethod().when(fileService).parseResourceListFromFiles(any(), anyBoolean());
+        assertThrows(ParameterException.class, () -> resourceService.parseResources(input, false, true, false, spec));
+        assertTrue(
+                resourceService.parseResources(input, false, true, true, spec).isEmpty());
+        assertThrows(
+                ParameterException.class,
+                () -> resourceService.parseResources(
+                        Optional.of(dir.resolve("missing").toFile()), false, true, true, spec));
+    }
+
+    @Test
+    void shouldRejectSkippedNestedManifestsWhenEmptyPruningIsAllowed(@TempDir Path dir) throws IOException {
+        Files.writeString(dir.resolve("topic.yml"), "kind: Topic");
+        Path nested = Files.createDirectory(dir.resolve("nested"));
+        Files.writeString(nested.resolve("connector.yaml"), "kind: Connector");
+        Optional<File> input = Optional.of(dir.toFile());
+        CommandLine.Model.CommandSpec spec = new CommandLine(new Kafkactl()).getCommandSpec();
+        doCallRealMethod().when(fileService).computeYamlFileList(any(), anyBoolean());
+        doCallRealMethod().when(fileService).parseResourceListFromFiles(any(), anyBoolean());
+        ParameterException error = assertThrows(
+                ParameterException.class, () -> resourceService.parseResources(input, false, true, true, spec));
+        assertTrue(error.getMessage().contains("-R"));
+        assertEquals(
+                2, resourceService.parseResources(input, true, true, true, spec).size());
     }
 }

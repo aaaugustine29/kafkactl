@@ -545,7 +545,8 @@ class ResourceServicePrepareResourcesTest {
     @Test
     void shouldOrderResourcesFromYamlFileWithNamespacesACLsRoleBindingsFirst() {
         File yamlFile = new File("src/test/resources/namespaces/unordered-resources.yml");
-        List<Resource> resources = resourceService.parseResources(Optional.of(yamlFile), false, false, commandSpec);
+        List<Resource> resources =
+                resourceService.parseResources(Optional.of(yamlFile), false, false, false, commandSpec);
         List<Resource> sorted = resourceService.prepareResources(resources, commandSpec);
 
         List<String> expectedOrder = List.of(
@@ -568,7 +569,8 @@ class ResourceServicePrepareResourcesTest {
     @Test
     void shouldKeepResourcesOrderedWhenAlreadySorted() {
         File yamlFile = new File("src/test/resources/namespaces/ordered-resources.yml");
-        List<Resource> resources = resourceService.parseResources(Optional.of(yamlFile), false, false, commandSpec);
+        List<Resource> resources =
+                resourceService.parseResources(Optional.of(yamlFile), false, false, false, commandSpec);
 
         List<Resource> sorted = resourceService.prepareResources(resources, commandSpec);
 

@@ -90,7 +90,8 @@ public class Apply extends DryRunHook {
             throw new ParameterException(commandSpec.commandLine(), "Required one of -f or stdin.");
         }
 
-        List<Resource> resources = resourceService.parseResources(file, recursive, prune.enabled, commandSpec);
+        List<Resource> resources =
+                resourceService.parseResources(file, recursive, prune.enabled, prune.allowEmpty, commandSpec);
         try {
             resourceService.validateAllowedResources(resources, commandSpec);
             validateNamespace(resources);
@@ -99,8 +100,8 @@ public class Apply extends DryRunHook {
             if (!prune.enabled) {
                 return applyResources(preparedResources, namespace);
             }
-            List<Candidate> candidates =
-                    pruneService.findCandidates(preparedResources, namespace, prune.kinds, prune.prefix, commandSpec);
+            List<Candidate> candidates = pruneService.findCandidates(
+                    preparedResources, namespace, prune.kinds, prune.prefix, prune.allowEmpty, commandSpec);
             if (applyResources(preparedResources, namespace) != 0) {
                 return 1;
             }

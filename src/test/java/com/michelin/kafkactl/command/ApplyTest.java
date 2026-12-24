@@ -136,7 +136,7 @@ class ApplyTest {
         cmd.setErr(new PrintWriter(sw));
 
         when(loginService.doAuthenticate(any(), anyBoolean())).thenReturn(true);
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenThrow(new ParameterException(
                         cmd.getCommandSpec().commandLine(), "Could not find YAML or YML files in topic directory."));
 
@@ -161,7 +161,7 @@ class ApplyTest {
                 .spec(Collections.emptyMap())
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         doThrow(new ParameterException(
                         cmd.getCommandSpec().commandLine(), "The server does not have resource type(s) Topic."))
@@ -187,7 +187,7 @@ class ApplyTest {
                 .spec(Collections.emptyMap())
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
 
         CommandLine cmd = new CommandLine(apply);
@@ -214,7 +214,7 @@ class ApplyTest {
                 .build();
 
         when(loginService.doAuthenticate(any(), anyBoolean())).thenReturn(true);
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -244,7 +244,7 @@ class ApplyTest {
                 .spec(Collections.emptyMap())
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -281,7 +281,7 @@ class ApplyTest {
                 .spec(Collections.emptyMap())
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -325,7 +325,7 @@ class ApplyTest {
                 .spec(specs)
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -370,7 +370,7 @@ class ApplyTest {
                                 "{\"type\":\"record\",\"name\":\"Customer\",\"namespace\":\"com.michelin.kafka.avro\", \"fields\": [{ \"name\": \"ref\", \"type\": \"string\" }]}"))
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(resourceService.sortSchemaReferences(any())).thenReturn(List.of());
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
@@ -413,7 +413,7 @@ class ApplyTest {
                 .spec(specs)
                 .build();
 
-        when(resourceService.parseResources(any(), anyBoolean(), eq(false), any()))
+        when(resourceService.parseResources(any(), anyBoolean(), eq(false), eq(false), any()))
                 .thenReturn(Collections.singletonList(resource));
         when(kafkactlProperties.getCurrentNamespace()).thenReturn("namespace");
         doCallRealMethod().when(resourceService).prepareResources(any(), any());
@@ -442,10 +442,11 @@ class ApplyTest {
                 .build();
         List<Resource> input = List.of(desired);
         List<Candidate> candidates = List.of(new Candidate(topic, "a.old"));
-        when(resourceService.parseResources(any(), eq(true), eq(true), any())).thenReturn(input);
+        when(resourceService.parseResources(any(), eq(true), eq(true), eq(false), any()))
+                .thenReturn(input);
         when(resourceService.prepareResources(eq(input), any())).thenReturn(input);
         when(apiResourcesService.getResourceDefinitionByKind("Topic")).thenReturn(Optional.of(topic));
-        when(pruneService.findCandidates(input, "dev", List.of("topics", "schemas"), "a.", cmd.getCommandSpec()))
+        when(pruneService.findCandidates(input, "dev", List.of("topics", "schemas"), "a.", false, cmd.getCommandSpec()))
                 .thenReturn(candidates);
         when(resourceService.apply(topic, "dev", desired, dryRun, cmd.getCommandSpec()))
                 .thenReturn(HttpResponse.ok(desired));
@@ -464,7 +465,7 @@ class ApplyTest {
         assertEquals(0, result);
         InOrder order = inOrder(resourceService, pruneService);
         order.verify(pruneService)
-                .findCandidates(input, "dev", List.of("topics", "schemas"), "a.", cmd.getCommandSpec());
+                .findCandidates(input, "dev", List.of("topics", "schemas"), "a.", false, cmd.getCommandSpec());
         order.verify(resourceService).apply(topic, "dev", desired, dryRun, cmd.getCommandSpec());
         order.verify(pruneService).delete(candidates, "dev", dryRun, cmd.getCommandSpec());
     }
@@ -481,7 +482,7 @@ class ApplyTest {
                 .build();
         when(resourceService.prepareResources(any(), any())).thenReturn(List.of(desired));
         when(apiResourcesService.getResourceDefinitionByKind("Topic")).thenReturn(Optional.of(topic));
-        when(pruneService.findCandidates(any(), eq("dev"), eq(List.of("topics")), isNull(), any()))
+        when(pruneService.findCandidates(any(), eq("dev"), eq(List.of("topics")), isNull(), eq(false), any()))
                 .thenReturn(List.of(new Candidate(topic, "old")));
         assertEquals(1, cmd.execute("-f", "dir", "--prune", "--prune-kinds", "topics"));
         verify(pruneService, never()).delete(any(), any(), anyBoolean(), any());
@@ -495,6 +496,34 @@ class ApplyTest {
         assertEquals(2, cmd.execute("-f", "dir", "--prune"));
         assertEquals(2, cmd.execute("-f", "dir", "--prune-kinds", "topics"));
         assertEquals(2, cmd.execute("-f", "dir", "--prefix", "a."));
+        assertEquals(2, cmd.execute("-f", "dir", "--prune-allow-empty"));
+        assertEquals(2, cmd.execute("-f", "dir", "--prune", "--prune-allow-empty"));
         verifyNoInteractions(pruneService, resourceService);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void shouldPruneEmptyInputOnlyWithExplicitFlag(boolean dryRun) {
+        CommandLine cmd = new CommandLine(apply);
+        when(loginService.doAuthenticate(any(), anyBoolean())).thenReturn(true);
+        ApiResource topic = ApiResource.builder().kind("Topic").build();
+        List<Candidate> candidates = List.of(new Candidate(topic, "old"));
+        when(pruneService.findCandidates(List.of(), "dev", List.of("topics"), null, true, cmd.getCommandSpec()))
+                .thenReturn(candidates);
+        assertEquals(
+                0,
+                cmd.execute(
+                        "-f",
+                        "input.yaml",
+                        "-n",
+                        "dev",
+                        "--prune",
+                        "--prune-kinds",
+                        "topics",
+                        "--prune-allow-empty",
+                        "--dry-run=" + dryRun));
+        verify(resourceService).parseResources(any(), eq(false), eq(true), eq(true), any());
+        verify(resourceService, never()).apply(any(), any(), any(), anyBoolean(), any());
+        verify(pruneService).delete(candidates, "dev", dryRun, cmd.getCommandSpec());
     }
 }

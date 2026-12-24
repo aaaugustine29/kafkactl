@@ -81,7 +81,7 @@ class PruneServiceTest {
                 .thenReturn(
                         List.of(keep, resource("Topic", "a.z"), resource("Topic", "ab"), resource("Topic", "a.old")));
         List<Candidate> result = service.findCandidates(
-                List.of(keep, resource("Connector", "a.old")), "dev", List.of("topics"), "a.", command);
+                List.of(keep, resource("Connector", "a.old")), "dev", List.of("topics"), "a.", false, command);
         assertEquals(List.of(new Candidate(topics, "a.old"), new Candidate(topics, "a.z")), result);
         verify(resources).listResourcesWithType(topics, "dev", "*", null);
         verifyNoMoreInteractions(resources);
@@ -111,6 +111,7 @@ class PruneServiceTest {
                         "dev",
                         List.of("Topic", "schemas", "connectors"),
                         null,
+                        false,
                         command));
     }
 
@@ -121,12 +122,13 @@ class PruneServiceTest {
         when(api.listResourceDefinitions()).thenReturn(List.of(topics, cluster));
         for (List<String> kinds : List.of(List.of("Namespace"), List.of("unknown"), List.of("Topic", "topics"))) {
             assertThrows(
-                    ParameterException.class, () -> service.findCandidates(List.of(keep), "dev", kinds, null, command));
+                    ParameterException.class,
+                    () -> service.findCandidates(List.of(keep), "dev", kinds, null, false, command));
         }
         when(api.listResourceDefinitions()).thenReturn(List.of(topics, definition("Other", "topics")));
         assertThrows(
                 ParameterException.class,
-                () -> service.findCandidates(List.of(keep), "dev", List.of("topics"), null, command));
+                () -> service.findCandidates(List.of(keep), "dev", List.of("topics"), null, false, command));
         verifyNoInteractions(resources);
     }
 
@@ -137,7 +139,7 @@ class PruneServiceTest {
                 List.of(List.<Resource>of(), List.of(resource("Topic", "b.x")), List.of(keep, keep))) {
             assertThrows(
                     ParameterException.class,
-                    () -> service.findCandidates(input, "dev", List.of("topics"), "a.", command));
+                    () -> service.findCandidates(input, "dev", List.of("topics"), "a.", false, command));
         }
         verifyNoInteractions(resources);
     }
@@ -147,7 +149,7 @@ class PruneServiceTest {
     void shouldRejectInvalidPrefix(String prefix) {
         assertThrows(
                 ParameterException.class,
-                () -> service.findCandidates(List.of(keep), "dev", List.of("topics"), prefix, command));
+                () -> service.findCandidates(List.of(keep), "dev", List.of("topics"), prefix, false, command));
         verifyNoInteractions(api, resources);
     }
 
@@ -166,7 +168,7 @@ class PruneServiceTest {
             when(resources.listResourcesWithType(topics, "dev", "*", null)).thenReturn(result);
             assertThrows(
                     ParameterException.class,
-                    () -> service.findCandidates(List.of(keep), "dev", List.of("topics"), null, command));
+                    () -> service.findCandidates(List.of(keep), "dev", List.of("topics"), null, false, command));
         }
     }
 
@@ -177,7 +179,7 @@ class PruneServiceTest {
         assertThrows(
                 ParameterException.class,
                 () -> service.findCandidates(
-                        List.of(resource("Schema", "keep")), "dev", List.of("schemas"), null, command));
+                        List.of(resource("Schema", "keep")), "dev", List.of("schemas"), null, false, command));
         verify(resources).getSingleResourceWithType(schemas, "dev", "old");
     }
 
@@ -201,5 +203,35 @@ class PruneServiceTest {
                         new DeleteResourceRequest("dev", "topics", null, "first", null, false, false, false),
                         command);
         verifyNoMoreInteractions(resources);
+    }
+
+    @Test
+    void shouldPruneAllSelectedKindsFromEmptyInput() {
+        when(api.listResourceDefinitions()).thenReturn(List.of(topics, connectors, schemas));
+        when(resources.listResourcesWithType(topics, "dev", "*", null)).thenReturn(List.of(keep));
+        when(resources.listResourcesWithType(connectors, "dev", "*", null))
+                .thenReturn(List.of(resource("Connector", "other")));
+        assertEquals(
+                List.of(new Candidate(connectors, "other"), new Candidate(topics, "a.keep")),
+                service.findCandidates(List.of(), "dev", List.of("topics", "connectors"), null, true, command));
+        verify(resources, never()).listResourcesWithType(eq(schemas), any(), any(), any());
+    }
+
+    @Test
+    void shouldApplyEmptyOverridePerKindAndPrefix() {
+        when(api.listResourceDefinitions()).thenReturn(List.of(topics, connectors));
+        when(resources.listResourcesWithType(topics, "dev", "*", null))
+                .thenReturn(List.of(keep, resource("Topic", "a.old")));
+        when(resources.listResourcesWithType(connectors, "dev", "*", null))
+                .thenReturn(List.of(resource("Connector", "a.remove"), resource("Connector", "b.keep")));
+        assertEquals(
+                List.of(new Candidate(connectors, "a.remove"), new Candidate(topics, "a.old")),
+                service.findCandidates(
+                        List.of(keep, resource("Connector", "b.keep")),
+                        "dev",
+                        List.of("topics", "connectors"),
+                        "a.",
+                        true,
+                        command));
     }
 }

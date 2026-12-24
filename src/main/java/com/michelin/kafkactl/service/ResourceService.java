@@ -643,11 +643,12 @@ public class ResourceService {
      * @param file The optional input path
      * @param recursive Whether to include subdirectories
      * @param prune Whether missing resources may be deleted
+     * @param allowEmpty Whether pruning can proceed without matching input
      * @param commandSpec The invoking command
      * @return The parsed resources
      */
     public List<Resource> parseResources(
-            Optional<File> file, boolean recursive, boolean prune, CommandSpec commandSpec) {
+            Optional<File> file, boolean recursive, boolean prune, boolean allowEmpty, CommandSpec commandSpec) {
         if (file.isPresent()) {
             if (!file.get().exists()) {
                 throw new ParameterException(
@@ -655,15 +656,20 @@ public class ResourceService {
                         "File or directory \"" + file.get().getAbsolutePath() + "\" not found.");
             }
 
-            // List all files to process
-            List<File> yamlFiles = fileService.computeYamlFileList(file.get(), recursive);
-            if (yamlFiles.isEmpty()) {
+            // A skipped subdirectory could otherwise make an entire kind look absent.
+            boolean checkNested =
+                    prune && allowEmpty && !recursive && file.get().isDirectory();
+            List<File> yamlFiles = fileService.computeYamlFileList(file.get(), recursive || checkNested);
+            if (checkNested && yamlFiles.stream().anyMatch(path -> !file.get().equals(path.getParentFile()))) {
+                throw new ParameterException(
+                        commandSpec.commandLine(), "Found nested YAML files. Use -R to include them before pruning.");
+            }
+            if (yamlFiles.isEmpty() && !(prune && allowEmpty)) {
                 throw new ParameterException(
                         commandSpec.commandLine(),
                         "Could not find YAML or YML files in " + file.get().getName() + " directory.");
             }
 
-            // Load each files
             return fileService.parseResourceListFromFiles(yamlFiles, prune);
         }
 
